@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHAOS.EXE — 3D Party Arena</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230b0e17'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%2300f5d4'>⚡</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js",
+        "three/addons/": "/vendor/three-jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- LANDING SCREEN -->
+    <section id="screen-home" class="screen active">
+      <div id="home-3d-bg" class="home-3d-bg"></div>
+      <div class="hero-card party-panel">
+        <div class="slant-badge">3D PARTY ROYALE • 2–8 NGƯỜI CHƠI</div>
+        <h1 class="logo">CHAOS<span>.EXE</span></h1>
+        <p class="subtitle">
+          Chọn chiến binh 3D, gửi link cho bạn bè và chiến qua 4 đấu trường lầy lội: Bắn súng nâng cấp, Đặt bẫy đua top, Gián điệp Bot & Cướp năng lượng!
+        </p>
+
+        <div class="form-group">
+          <label for="input-name">Tên Nhân Vật</label>
+          <input id="input-name" type="text" maxlength="14" placeholder="Nhập biệt danh (VD: SirArthur)..." />
+        </div>
+
+        <button id="btn-create" class="btn btn-primary btn-lg">TẠO PHÒNG CHƠI MỚI</button>
+
+        <div class="divider"><span>HOẶC NHẬP MÃ PHÒNG BẠN BÈ</span></div>
+
+        <div class="join-row">
+          <input id="input-code" type="text" maxlength="4" placeholder="MÃ (A7K2)" />
+          <button id="btn-join" class="btn btn-secondary">VÀO PHÒNG</button>
+        </div>
+        <p id="home-error" class="error-text"></p>
+      </div>
+    </section>
+
+    <!-- LOBBY SCREEN -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-shell">
+        <header class="lobby-topbar party-panel">
+          <div class="topbar-brand">
+            <span class="mini-logo">CHAOS<span>.EXE</span></span>
+            <span class="room-pill">
+              <span class="room-pill-label">MÃ PHÒNG</span>
+              <strong id="lobby-code">----</strong>
+            </span>
+            <button id="btn-copy-link" class="btn btn-outline">🔗 Copy Link Mời Bạn</button>
+          </div>
+          <div class="topbar-right">
+            <div class="rename-pill">
+              <input id="lobby-name-input" type="text" maxlength="14" placeholder="Tên của bạn..." />
+              <button id="btn-rename" class="btn btn-sm">Lưu Tên</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="lobby-grid">
+          <!-- Column 1: Roster -->
+          <div class="panel party-panel">
+            <div class="section-head">
+              <h3>Đội Hình (<span id="lobby-count">0</span>/8)</h3>
+              <div id="host-bot-controls" class="bot-controls hidden">
+                <button id="btn-add-bot" class="btn btn-sm">+ Bot</button>
+                <button id="btn-remove-bot" class="btn btn-sm btn-ghost">- Bot</button>
+              </div>
+            </div>
+            <ul id="lobby-players" class="player-list"></ul>
+          </div>
+
+          <!-- Column 2: 3D Character Select -->
+          <div class="panel party-panel showcase-panel">
+            <div class="preview-header">
+              <span class="slant-badge sm">CHỌN CHIẾN BINH 3D</span>
+              <h2 id="preview-char-name">Sir Arthur</h2>
+              <p id="preview-char-desc" class="muted"></p>
+            </div>
+            <div class="stage-wrap">
+              <div id="lobby-3d-stage" class="lobby-3d-stage"></div>
+              <span class="drag-hint">🖱️ Kéo để xoay 360°</span>
+            </div>
+
+            <div id="picker-characters" class="char-grid"></div>
+
+            <div class="color-bar">
+              <span class="label-sm">Màu Hào Quang</span>
+              <div id="picker-colors" class="picker-row"></div>
+            </div>
+          </div>
+
+          <!-- Column 3: Match Settings -->
+          <div class="panel party-panel settings-col">
+            <div class="section-head">
+              <h3>Luật Trận Đấu</h3>
+              <span id="selected-modes-count" class="count-chip">4 vòng</span>
+            </div>
+            <div class="settings-box">
+              <div>
+                <span class="label-sm">Thời Lượng Mỗi Vòng</span>
+                <div id="duration-options" class="pill-group">
+                  <button data-dur="120" class="pill">2 Phút</button>
+                  <button data-dur="180" class="pill active">3 Phút</button>
+                  <button data-dur="240" class="pill">4 Phút</button>
+                </div>
+              </div>
+
+              <div>
+                <span class="label-sm">Chọn Thể Loại Vòng Chơi</span>
+                <div id="mode-toggles" class="mode-list"></div>
+              </div>
+            </div>
+
+            <div class="lobby-footer">
+              <p id="lobby-error" class="error-text"></p>
+              <button id="btn-start" class="btn btn-primary btn-lg hidden">🚀 BẮT ĐẦU TRẬN ĐẤU</button>
+              <p id="wait-host-msg" class="muted">Đang chờ Chủ Phòng nhấn Bắt Đầu...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROULETTE OVERLAY -->
+    <section id="screen-roulette" class="screen overlay-screen">
+      <div class="roulette-card party-panel">
+        <div class="slant-badge" id="roulette-round-label">VÒNG 1 / 4</div>
+        <div id="roulette-genre-pill" class="genre-pill">ACTION</div>
+        <h2 id="roulette-mode-name">...</h2>
+        <p id="roulette-mode-desc" class="subtitle"></p>
+
+        <div class="glitch-box">
+          <span class="label-sm">⚡ BIẾN CỐ ĐỘT BIẾN (GLOBAL GLITCH)</span>
+          <strong id="roulette-glitch-name">...</strong>
+          <span id="roulette-glitch-desc">...</span>
+        </div>
+
+        <div class="controls-box">
+          <span class="label-sm">ĐIỀU KHIỂN</span>
+          <p class="controls-hint" id="roulette-controls"></p>
+        </div>
+
+        <div class="progress-bar-wrap">
+          <div id="roulette-progress" class="progress-bar-fill"></div>
+        </div>
+        <p id="roulette-countdown" class="countdown-label">Vào trận sau 5s...</p>
+        <button id="btn-skip-roulette" class="btn btn-secondary hidden" style="margin-top:12px;">Vào Chơi Ngay ▶</button>
+      </div>
+    </section>
+
+    <!-- FULL-VIEWPORT 3D GAMEPLAY SCREEN -->
+    <section id="screen-game" class="screen game-fullscreen">
+      <div id="three-stage"></div>
+      <div id="label-overlay"></div>
+
+      <!-- Top Floating HUD -->
+      <header class="hud-top">
+        <div class="hud-left-stack">
+          <div class="hud-card party-hud">
+            <span id="hud-mode" class="hud-tag">MODE</span>
+            <span id="hud-glitch" class="hud-glitch">GLITCH</span>
+          </div>
+        </div>
+
+        <div class="hud-timer-card party-hud">
+          <span id="hud-phase" class="phase-pill">GIAI ĐOẠN 1</span>
+          <span id="hud-timer" class="timer-display">03:00</span>
+        </div>
+
+        <div class="hud-right-group">
+          <div id="hud-scoreboard" class="mini-scores party-hud"></div>
+          <button id="btn-help" class="icon-btn party-hud" title="Luật Chơi (Tab)">?</button>
+          <button id="btn-mute" class="icon-btn party-hud" title="Bật/Tắt Âm Thanh">🔊</button>
+        </div>
+      </header>
+
+      <!-- Custom Tactical Crosshair for Arena -->
+      <div id="custom-crosshair" class="custom-crosshair hidden">
+        <span class="ch-tick top"></span>
+        <span class="ch-tick right"></span>
+        <span class="ch-tick bottom"></span>
+        <span class="ch-tick left"></span>
+        <div class="reticle-dot"></div>
+        <div id="hitmarker" class="hitmarker"></div>
+      </div>
+
+      <!-- Tab Help Overlay -->
+      <div id="help-modal" class="modal hidden">
+        <div class="modal-card party-panel" style="max-width:520px;">
+          <div class="slant-badge">LUẬT CHƠI & PHÍM TẮT</div>
+          <h3 id="help-mode-title">...</h3>
+          <p id="help-mode-desc" class="subtitle" style="margin:10px 0;"></p>
+          <p id="help-mode-controls" class="controls-hint"></p>
+          <p class="muted" style="margin-top:12px;">Nhấn <strong>Tab</strong> hoặc click ra ngoài để đóng</p>
+        </div>
+      </div>
+
+      <!-- Contextual Sub-HUD (Blackout / Bomb alert) -->
+      <div id="sub-hud" class="sub-hud party-hud hidden"></div>
+
+      <!-- Race Build Blueprint Card -->
+      <div id="build-card" class="build-card party-panel hidden">
+        <div class="build-head">
+          <span class="slant-badge sm">PHA ĐẶT BẪY • LƯỢT <span id="build-heat">1/5</span></span>
+          <strong id="build-timer" class="build-timer">11s</strong>
+        </div>
+        <div class="build-body">
+          <span id="build-swatch" class="build-swatch"></span>
+          <div>
+            <strong id="build-tool-name">Bệ Đứng</strong>
+            <p id="build-tool-desc" class="muted"></p>
+          </div>
+        </div>
+        <p id="build-hint" class="build-hint">Click vào vùng sáng trên bản đồ (tránh 2 vòng đỏ)</p>
+      </div>
+
+      <!-- Ghost Respawn Notice -->
+      <div id="ghost-banner" class="ghost-banner party-hud hidden">
+        👻 <strong>BẠN ĐANG LÀ HỒN MA!</strong> Nhấn <strong>SPACE</strong> để thổi bay & làm mờ đối thủ!
+      </div>
+
+      <!-- Top-Right Kill / Event Feed -->
+      <div id="kill-feed" class="kill-feed"></div>
+
+      <!-- Center Announcement Banner -->
+      <div id="game-banner" class="game-banner hidden"></div>
+
+      <!-- Bottom-Left Player Status -->
+      <div id="player-status" class="player-status party-hud">
+        <div id="active-cards" class="active-cards"></div>
+        <div class="status-top">
+          <strong id="status-name">Player</strong>
+          <span id="status-score" class="status-pts">0đ</span>
+        </div>
+        <div class="hp-track">
+          <div id="status-hp-fill" class="hp-fill" style="width:100%"></div>
+        </div>
+        <div id="dash-track" class="dash-track hidden">
+          <div id="status-dash-fill" class="dash-fill" style="width:100%"></div>
+        </div>
+        <div id="core-slots" class="core-slots hidden"></div>
+        <div id="status-sub" class="status-sub">Sẵn sàng</div>
+      </div>
+
+      <!-- Bottom-Right Emotes -->
+      <div class="hud-bottom-right party-hud">
+        <div class="emote-bar">
+          <button data-emote="1" class="emote-btn"><kbd>1</kbd> 🔨 BONK</button>
+          <button data-emote="2" class="emote-btn"><kbd>2</kbd> 👀 SUS</button>
+          <button data-emote="3" class="emote-btn"><kbd>3</kbd> 💀 RIP</button>
+          <button data-emote="4" class="emote-btn"><kbd>4</kbd> 🎭 LỪA</button>
+        </div>
+      </div>
+
+      <!-- ARENA DRAFT MODAL -->
+      <div id="draft-modal" class="modal hidden">
+        <div class="modal-card party-panel">
+          <div class="slant-badge">NÂNG CẤP ĐỘT BIẾN</div>
+          <h3>CHỌN 1 THẺ SỨC MẠNH (<span id="draft-timer">9</span>s)</h3>
+          <div id="draft-cards" class="draft-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROUND END / PODIUM SCREEN -->
+    <section id="screen-summary" class="screen overlay-screen">
+      <div class="summary-card party-panel">
+        <div id="summary-badge" class="slant-badge">KẾT THÚC VÒNG</div>
+        <h2 id="summary-title">BẢNG XẾP HẠNG</h2>
+        <div id="podium-3d-stage" class="podium-3d-stage hidden"></div>
+        <div id="summary-titles" class="titles-row"></div>
+        <div id="summary-standings" class="standings-list"></div>
+        <div id="summary-underdog" class="underdog-box hidden"></div>
+        <div id="podium-actions" class="hidden" style="margin-top: 16px;">
+          <button id="btn-return-lobby" class="btn btn-primary btn-lg">🔄 QUAY LẠI PHÒNG CHỜ</button>
+        </div>
+        <div id="summary-timer-wrap" class="progress-bar-wrap" style="margin-top:14px;">
+          <div id="summary-progress" class="progress-bar-fill"></div>
+        </div>
+        <button id="btn-skip-summary" class="btn btn-secondary hidden" style="margin-top:10px;">Sang Vòng Tiếp Theo ▶</button>
+        <p id="summary-next-msg" class="countdown-label" style="margin-top: 8px;">Vòng tiếp theo sau 9s...</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
